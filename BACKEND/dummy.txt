@@ -1,0 +1,131 @@
+import torch
+import shap
+import numpy as np
+from transformers import AutoTokenizer, AutoModelForSequenceClassification
+
+# ==================================================
+# MODEL CONFIG (LOCAL ONLY – NO DOWNLOADS)
+# ==================================================
+MODEL_PATH = "./roberta_model"
+DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
+
+tokenizer = AutoTokenizer.from_pretrained(
+    MODEL_PATH,
+    local_files_only=True,
+    use_fast=True
+)
+
+model = AutoModelForSequenceClassification.from_pretrained(
+    MODEL_PATH,
+    local_files_only=True
+).to(DEVICE)
+
+model.eval()
+
+LABEL_MAP = {
+    0: "FALSE",
+    1: "PARTIALLY_TRUE",
+    2: "TRUE"
+}
+
+# ==================================================
+# SAFE NORMALIZER (CRITICAL FIX)
+# ==================================================
+def _normalize_texts(texts):
+    """
+    SHAP may send numpy arrays / lists / scalars.
+    We ALWAYS convert to list[str].
+    """
+    if texts is None:
+        return [""]
+
+    if isinstance(texts, str):
+        return [texts]
+
+    if isinstance(texts, (list, tuple, np.ndarray)):
+        return [str(t) for t in texts]
+
+    return [str(texts)]
+
+# ==================================================
+# MODEL PREDICT FUNCTION (SHAP-SAFE)
+# ==================================================
+def predict_proba(texts):
+    texts = _normalize_texts(texts)
+
+    inputs = tokenizer(
+        texts,
+        padding=True,
+        truncation=True,
+        max_length=128,
+        return_tensors="pt"
+    )
+
+    inputs = {k: v.to(DEVICE) for k, v in inputs.items()}
+
+    with torch.no_grad():
+        outputs = model(**inputs)
+
+    probs = torch.softmax(outputs.logits, dim=1)
+    return probs.detach().cpu().numpy()
+
+# ==================================================
+# SHAP EXPLAINABILITY (FAST + STABLE)
+# ==================================================
+def explain_claim_shap(text: str):
+    """
+    Returns token-level SHAP explanation
+    Always returns list (never crashes pipeline)
+    """
+
+    if not isinstance(text, str) or not text.strip():
+        return []
+
+    # ---- FAST text masker (NO partition download)
+    masker = shap.maskers.Text(tokenizer)
+
+    explainer = shap.Explainer(
+        predict_proba,
+        masker,
+        algorithm="permutation",   # 🚀 MUCH faster than partition
+        output_names=list(LABEL_MAP.values())
+    )
+
+    # ---- IMPORTANT: pass EXACTLY ONE STRING
+    shap_values = explainer([text])
+
+    # ---- model prediction
+    probs = predict_proba([text])[0]
+    pred_class = int(np.argmax(probs))
+
+    # ---- tokens (clean words, not Ġ / subword garbage)
+    encoding = tokenizer(
+        text,
+        return_offsets_mapping=True,
+        truncation=True,
+        max_length=128
+    )
+
+    tokens = tokenizer.convert_ids_to_tokens(encoding["input_ids"])
+
+    # ---- SHAP values aligned with tokens
+    token_scores = shap_values.values[0][:, pred_class]
+
+    explanations = []
+    for tok, score in zip(tokens, token_scores):
+        if tok in tokenizer.all_special_tokens:
+            continue
+
+        explanations.append({
+            "token": tok.replace("Ġ", ""),
+            "importance": round(abs(float(score)), 4),
+            "effect": "supports" if score >= 0 else "contradicts"
+        })
+
+    # ---- Normalize importance (sum = 1)
+    total = sum(x["importance"] for x in explanations)
+    if total > 0:
+        for x in explanations:
+            x["importance"] = round(x["importance"] / total, 4)
+
+    return explanations

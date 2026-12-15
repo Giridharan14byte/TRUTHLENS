@@ -1,0 +1,526 @@
+language_service.py
+import re
+from langdetect import detect, DetectorFactory
+from langdetect.lang_detect_exception import LangDetectException
+
+DetectorFactory.seed = 0
+
+# Optional but highly recommended
+try:
+    from fasttext import load_model
+    FASTTEXT_MODEL = load_model("lid.176.ftz")  # download once
+except Exception:
+    FASTTEXT_MODEL = None
+
+
+# --- Script-based detection (very reliable for Indian languages) ---
+SCRIPT_PATTERNS = {
+    "ta": r"[\u0B80-\u0BFF]",  # Tamil
+    "hi": r"[\u0900-\u097F]",  # Hindi
+    "te": r"[\u0C00-\u0C7F]",  # Telugu
+    "ml": r"[\u0D00-\u0D7F]",  # Malayalam
+    "kn": r"[\u0C80-\u0CFF]",  # Kannada
+    "bn": r"[\u0980-\u09FF]",  # Bengali
+    "ur": r"[\u0600-\u06FF]",  # Urdu / Arabic
+}
+
+
+def _detect_by_script(text: str):
+    for lang, pattern in SCRIPT_PATTERNS.items():
+        if re.search(pattern, text):
+            return lang
+    return None
+
+
+def detect_language(text: str) -> str:
+    if not text or not text.strip():
+        return "en"
+
+    text = text.strip()
+
+    # 1️⃣ Script-based detection (highest confidence)
+    script_lang = _detect_by_script(text)
+    if script_lang:
+        return script_lang
+
+    # 2️⃣ FastText (best statistical model)
+    if FASTTEXT_MODEL:
+        try:
+            pred = FASTTEXT_MODEL.predict(text.replace("\n", " "), k=1)
+            lang = pred[0][0].replace("__label__", "")
+            prob = pred[1][0]
+
+            if prob > 0.60:
+                return lang
+        except Exception:
+            pass
+
+    # 3️ langdetect fallback
+    try:
+        lang = detect(text)
+
+        # Fix common false positives for short English queries
+        if lang in {"af", "nl", "da", "de", "sv"}:
+            if re.fullmatch(r"[a-zA-Z0-9 ?,'\"().\-:/]+", text):
+                return "en"
+
+        return lang
+    except LangDetectException:
+        return "en"
+
+def translate_to_english(text: str, lang: str) -> str:
+    if not text or lang == "en":
+        return text
+
+    try:
+        from deep_translator import GoogleTranslator
+        return GoogleTranslator(source=lang, target="en").translate(text)
+    except Exception:
+        return text
+........................
+explainability_service.py
+from transformers import pipeline
+from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS
+import re
+
+# --------------------------------------------------
+# MODEL
+# --------------------------------------------------
+_sentiment_pipe = pipeline(
+    "sentiment-analysis",
+    model="cardiffnlp/twitter-roberta-base-sentiment",
+    top_k=None
+)
+
+STOPWORDS = set(ENGLISH_STOP_WORDS)
+
+MAX_TOKENS = 30
+MIN_IMPORTANCE = 0.005
+
+
+# --------------------------------------------------
+# HELPERS
+# --------------------------------------------------
+def clean_token(token: str) -> str:
+    token = token.strip().lower()
+    if not token:
+        return ""
+    if len(token) <= 2:
+        return ""
+    if token.isnumeric():
+        return ""
+    if token in STOPWORDS:
+        return ""
+    if not re.search(r"[a-z]", token):
+        return ""
+    return token
+
+
+def mask_token(words, idx):
+    """Mask token instead of deleting (more stable for transformers)"""
+    masked = words.copy()
+    masked[idx] = "[MASK]"
+    return " ".join(masked)
+
+
+def get_top_label(preds):
+    best = max(preds, key=lambda x: x["score"])
+    return best["label"], best["score"]
+
+
+# --------------------------------------------------
+# MAIN EXPLAINABILITY FUNCTION
+# --------------------------------------------------
+def explain_sentiment(text: str, max_tokens: int = MAX_TOKENS):
+    if not text or not text.strip():
+        return []
+
+    words = text.split()
+    if not words:
+        return []
+
+    # Base prediction
+    try:
+        base_preds = _sentiment_pipe(text)[0]
+    except Exception:
+        return []
+
+    base_label, base_score = get_top_label(base_preds)
+
+    explanations = []
+
+    for i, raw_word in enumerate(words[:max_tokens]):
+        token = clean_token(raw_word)
+        if not token:
+            continue
+
+        masked_text = mask_token(words, i)
+
+        try:
+            masked_preds = _sentiment_pipe(masked_text)[0]
+            masked_label, masked_score = get_top_label(masked_preds)
+        except Exception:
+            continue
+
+        # Importance logic
+        importance = 0.0
+
+        if masked_label == base_label:
+            importance = max(0.0, base_score - masked_score)
+        else:
+            # Label flip = strong contribution
+            importance = base_score
+
+        if importance < MIN_IMPORTANCE:
+            continue
+
+        explanations.append({
+            "token": token,
+            "importance": importance,
+            "effect": "supports" if masked_label == base_label else "contradicts"
+        })
+
+    # --------------------------------------------------
+    # Normalize importance
+    # --------------------------------------------------
+    total = sum(x["importance"] for x in explanations)
+    if total > 0:
+        for x in explanations:
+            x["importance"] = round(x["importance"] / total, 4)
+
+    # Sort by importance
+    explanations.sort(key=lambda x: x["importance"], reverse=True)
+
+    return explanations[:max_tokens]
+.......
+claim_type_service
+
+from transformers import pipeline
+
+classifier = pipeline(
+    "zero-shot-classification",
+    model="facebook/bart-large-mnli"
+)
+
+LABELS = [
+    "politics",
+    "sports",
+    "health",
+    "finance",
+    "entertainment",
+    "technology",
+    "general news"
+]
+
+KEYWORD_RULES = {
+    "sports": ["ipl", "match", "won", "score", "tournament", "player"],
+    "politics": ["government", "election", "minister", "policy", "party"],
+    "health": ["covid", "disease", "vaccine", "health", "doctor"],
+    "finance": ["stock", "market", "shares", "rupee", "economy"],
+    "technology": ["ai", "software", "app", "tech", "iphone"],
+    "entertainment": ["movie", "actor", "film", "song", "trailer"]
+}
+
+
+def rule_based_type(text: str):
+    text = text.lower()
+    for label, words in KEYWORD_RULES.items():
+        if any(w in text for w in words):
+            return label
+    return None
+
+
+def classify_claim_type(text: str):
+    rule = rule_based_type(text)
+    if rule:
+        return {
+            "type": rule,
+            "confidence": 0.75,
+            "method": "rule"
+        }
+
+    result = classifier(text, LABELS)
+
+    return {
+        "type": result["labels"][0],
+        "confidence": round(result["scores"][0], 3),
+        "method": "ml"
+    }
+..........
+summarization_service
+
+import os
+import logging
+import re
+from transformers import pipeline, logging as hf_logging
+
+# Silence logs & progress bars safely
+os.environ["TOKENIZERS_PARALLELISM"] = "false"
+os.environ["HF_HUB_DISABLE_PROGRESS_BARS"] = "1"
+
+hf_logging.set_verbosity_error()
+logging.getLogger("transformers").setLevel(logging.ERROR)
+logging.getLogger("tqdm").setLevel(logging.ERROR)
+
+# Load summarizer
+summarizer = pipeline(
+    "summarization",
+    model="facebook/bart-large-cnn",
+    device=-1
+)
+
+
+def _dynamic_lengths(text: str):
+    """
+    Dynamically choose safe min/max length
+    to avoid HuggingFace warnings.
+    """
+    words = text.split()
+    length = len(words)
+
+    if length < 40:
+        return None, None
+
+    max_len = min(380, int(length * 0.55))
+    min_len = max(50, int(length * 0.25))
+
+    if min_len >= max_len:
+        min_len = max(30, max_len - 15)
+
+    return min_len, max_len
+
+
+def _clean_text(text: str) -> str:
+    """
+    Remove headlines, timestamps, duplicates,
+    and excessive repetition.
+    """
+    # Remove timestamps like 20251118T213000Z
+    text = re.sub(r"\b\d{8}T\d{6}Z\b", "", text)
+
+    # Remove repeated spaces
+    text = re.sub(r"\s+", " ", text)
+
+    return text.strip()
+
+
+def _conclusion_prefix(topic: str | None) -> str:
+    """
+    Generate a factual conclusion-style opening.
+    """
+    if topic:
+        return (
+            f"According to multiple verified reports related to {topic}, "
+        )
+    return "Based on the available verified evidence, "
+
+
+def summarize_news(evidence_list, topic=None, max_items=5):
+    """
+    Generates a factual, conclusion-style summary
+    strictly based on evidence (no speculation).
+    """
+
+    if not evidence_list:
+        return "Based on the available information, no verified evidence was found to support or refute the claim."
+
+    selected = evidence_list[:max_items]
+
+    # Extract & clean evidence text
+    evidence_text = " ".join(
+        e.get("text", "") for e in selected if e.get("text")
+    )
+
+    evidence_text = _clean_text(evidence_text)
+
+    if not evidence_text:
+        return "Based on the available information, no meaningful textual evidence could be extracted."
+
+    # SHORT TEXT → manual conclusion
+    if len(evidence_text.split()) < 60:
+        return (
+            _conclusion_prefix(topic)
+            + evidence_text[:500].rstrip(".")
+            + "."
+        )
+
+    min_len, max_len = _dynamic_lengths(evidence_text)
+
+    if not min_len or not max_len:
+        return (
+            _conclusion_prefix(topic)
+            + evidence_text[:500].rstrip(".")
+            + "."
+        )
+
+    try:
+        raw_summary = summarizer(
+            evidence_text,
+            max_length=max_len,
+            min_length=min_len,
+            do_sample=False,
+            truncation=True
+        )[0]["summary_text"]
+
+        raw_summary = _clean_text(raw_summary)
+
+        # FINAL enforced conclusion framing
+        final_summary = (
+            _conclusion_prefix(topic)
+            + raw_summary[0].lower()
+            + raw_summary[1:]
+        )
+
+        return final_summary.rstrip(".") + "."
+
+    except Exception:
+        return (
+            _conclusion_prefix(topic)
+            + evidence_text[:500].rstrip(".")
+            + "."
+        )
+...........
+pipeline_service
+
+import asyncio
+
+from services.language_service import detect_language, translate_to_english
+from services.sentiment_service import analyze_sentiment
+from services.explainability_service import explain_sentiment
+from services.evidence_service import fetch_evidence
+from services.summarization_service import summarize_news
+from services.truth_service import compute_truth_verdict
+from services.temporal_service import temporal_reasoning
+from services.claim_type_service import classify_claim_type
+from services.deduplication_service import deduplicate_evidence
+from services.cache_service import get_cache, set_cache
+from services.cache_utils import make_cache_key
+from services.monitoring_service import log_event
+from services.evaluation_service import evaluate_result
+from services.async_utils import run_async
+
+
+# =====================================================
+# MAIN PIPELINE
+# =====================================================
+async def full_pipeline(text: str):
+    cache_key = make_cache_key(text)
+    cached = get_cache(cache_key)
+    if cached:
+        return cached
+
+    # ---------------------------------------------
+    # Language Detection + Translation
+    # ---------------------------------------------
+    lang = detect_language(text)
+    translated = translate_to_english(text, lang)
+
+    # ---------------------------------------------
+    # Claim Classification
+    # ---------------------------------------------
+    claim_type = classify_claim_type(translated)
+
+    # ---------------------------------------------
+    # Parallel execution
+    # ---------------------------------------------
+    sentiment_task = run_async(analyze_sentiment, translated)
+    explain_task = run_async(explain_sentiment, translated)
+    evidence_task = run_async(fetch_evidence, translated)
+
+    sentiment, shap_info, evidence = await asyncio.gather(
+        sentiment_task,
+        explain_task,
+        evidence_task
+    )
+
+    evidence = deduplicate_evidence(evidence or [])
+
+    # ---------------------------------------------
+    # Truth scoring (semantic-based)
+    # ---------------------------------------------
+    truth = compute_truth_verdict(
+        similarity_results=evidence,
+        sentiment_label=sentiment.get("label")
+    )
+
+    # ---------------------------------------------
+    # TEMPORAL REASONING (NEW CORE LOGIC)
+    # ---------------------------------------------
+    temporal = temporal_reasoning(translated, evidence)
+
+    temporal_penalty = temporal.get("penalty", 0.0)
+
+    # Clamp confidence safely
+    base_confidence = truth.get("confidence", 0.5)
+    confidence = max(0.0, min(1.0, base_confidence - temporal_penalty))
+
+    verdict = truth.get("verdict", "UNCERTAIN")
+    reason = truth.get("reason", "")
+
+    # ---------------------------------------------
+    # Adjust verdict based on temporal mismatch
+    # ---------------------------------------------
+    if temporal_penalty >= 0.35:
+        verdict = "LIKELY FALSE"
+        reason = "Strong temporal mismatch between claim and available evidence."
+
+    elif temporal_penalty > 0:
+        verdict = "PARTIALLY TRUE"
+        reason = "Minor temporal inconsistency detected in supporting evidence."
+
+    # ---------------------------------------------
+    # Evidence-grounded summarization
+    # ---------------------------------------------
+    summary = summarize_news(
+        evidence_list=evidence,
+        topic=claim_type.get("type")
+    )
+
+    # ---------------------------------------------
+    # Evaluation metadata
+    # ---------------------------------------------
+    evaluation = evaluate_result({
+        "truth_verdict": verdict,
+        "confidence_score": confidence,
+        "temporal_validation": temporal,
+        "evidence_count": len(evidence)
+    })
+
+    response = {
+        "input_text": text,
+        "detected_language": lang,
+        "translated_text": translated,
+
+        "claim_type": claim_type,
+
+        "sentiment": sentiment,
+        "explainability": shap_info,
+
+        "truth_verdict": verdict,
+        "confidence_score": round(confidence, 3),
+        "reason": reason,
+
+        "temporal_validation": temporal,
+
+        "evaluation": evaluation,
+
+        "evidence_count": len(evidence),
+        "evidence": evidence[:5],  # top-N evidence only
+
+        "summary": summary
+    }
+
+    # ---------------------------------------------
+    # Cache + Logging
+    # ---------------------------------------------
+    set_cache(cache_key, response)
+
+    log_event("pipeline_completed", {
+        "verdict": verdict,
+        "confidence": confidence,
+        "temporal_penalty": temporal_penalty,
+        "evidence_count": len(evidence)
+    })
+
+    return response
+............

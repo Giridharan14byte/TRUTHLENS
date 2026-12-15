@@ -24,3 +24,11 @@ build/
 # OS
 .DS_Store
 Thumbs.db
+
+
+# Large ML model files
+BACKEND/roberta_model/
+*.bin
+*.safetensors
+*.pt
+*.pth

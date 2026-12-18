@@ -1,456 +1,219 @@
-# 🔍 TRUTHLENS
-
+# TRUTHLENS
 ### Explainable AI for Online Content Credibility Analysis
 
 **Verify Information. Examine Evidence. Understand AI Decisions.**
 
-TruthLens is an Explainable Artificial Intelligence (XAI) platform designed to analyze the credibility of online information through transformer-based classification, evidence retrieval, semantic analysis, LLM-powered reasoning, and model explainability.
+TruthLens is an Explainable AI-powered platform designed to analyze the credibility of online information using transformer-based classification, evidence retrieval, semantic similarity, LLM-powered reasoning, and SHAP explainability.
 
-Unlike conventional text classification systems that simply return a prediction, TruthLens aims to make AI-assisted verification more transparent by presenting the classification result alongside relevant evidence, contextual reasoning, confidence information, and influential input features.
+Unlike conventional classification systems that provide only a prediction, TruthLens aims to make AI-assisted verification more transparent by presenting classification results, relevant evidence, contextual reasoning, and influential features behind model predictions.
 
-The platform integrates Natural Language Processing (NLP), Retrieval-Augmented Evidence Analysis, Large Language Models (LLMs), and Explainable AI into a unified content credibility analysis workflow.
-
-\<p align="center">   \<a href="YOUR_LIVE_DEMO_URL">🌐 LIVE APPLICATION\</a> \&nbsp; • \&nbsp;   \<a href="YOUR_VIDEO_URL">▶ WATCH DEMO\</a> \&nbsp; • \&nbsp;   \<a href="YOUR_PAPER_URL">📄 RESEARCH PAPER\</a> \</p>
-
-\<p align="center">   \<img src="[https://img.shields.io/badge/Python-3.x-blue?logo=python](https://img.shields.io/badge/Python-3.x-blue?logo=python)" />   \<img src="[https://img.shields.io/badge/FastAPI-Backend-009688?logo=fastapi](https://img.shields.io/badge/FastAPI-Backend-009688?logo=fastapi)" />   \<img src="[https://img.shields.io/badge/React-Frontend-61DAFB?logo=react](https://img.shields.io/badge/React-Frontend-61DAFB?logo=react)" />   \<img src="[https://img.shields.io/badge/Transformers-RoBERTa-yellow?logo=huggingface](https://img.shields.io/badge/Transformers-RoBERTa-yellow?logo=huggingface)" />   \<img src="[https://img.shields.io/badge/Explainable_AI-SHAP-purple](https://img.shields.io/badge/Explainable_AI-SHAP-purple)" />   \<img src="[https://img.shields.io/badge/LLM-Mistral-orange](https://img.shields.io/badge/LLM-Mistral-orange)" />   \<img src="[https://img.shields.io/badge/Database-MongoDB-green?logo=mongodb](https://img.shields.io/badge/Database-MongoDB-green?logo=mongodb)" /> \</p>
+The platform integrates Natural Language Processing, Large Language Models, and Explainable AI into a unified content credibility analysis workflow.
 
 ---
 
-## 📌 Table of Contents
+## 1. Project Overview
 
-- [01. Project Overview](#-01-project-overview)
-- [02. The Problem](#-02-the-problem)
-- [03. Key Features](#-03-key-features)
-- [04. System Architecture](#-04-system-architecture)
-- [05. AI Verification Pipeline](#-05-ai-verification-pipeline)
-- [06. Explainable AI](#-06-explainable-ai)
-- [07. Application Walkthrough](#-07-application-walkthrough)
-- [08. Live Demonstration](#-08-live-demonstration)
-- [09. Technology Stack](#-09-technology-stack)
-- [10. Research Foundation](#-10-research-foundation)
-- [11. Installation and Local Setup](#-11-installation-and-local-setup)
-- [12. Project Structure](#-12-project-structure)
-- [13. Limitations and Considerations](#-13-limitations-and-considerations)
-- [14. Future Roadmap](#-14-future-roadmap)
-- [15. Contributors](#-15-contributors)
-- [16. Author](#-16-author)
+Online information spreads rapidly, making it increasingly difficult to distinguish reliable claims from misleading or unverified content.
 
----
+TruthLens explores a multi-stage AI approach to content credibility analysis by combining machine learning predictions with external evidence and explainability techniques.
 
-# 🔬 01. Project Overview
+### Core Capabilities
 
-TruthLens explores how Artificial Intelligence can help people evaluate the credibility of online information while making the underlying decision process more understandable.
+- **Claim Classification:** Analyze submitted claims using RoBERTa.
+- **Evidence Retrieval:** Retrieve relevant external information for contextual analysis.
+- **Semantic Analysis:** Compare claims and retrieved evidence using sentence embeddings.
+- **LLM Reasoning:** Use Mistral to analyze selected evidence and generate contextual explanations.
+- **Verdict Fusion:** Combine classification and evidence-analysis outputs through custom decision logic.
+- **Explainable AI:** Apply SHAP to investigate influential input features.
+- **Verification History:** Store and retrieve analysis results using MongoDB.
 
-A submitted claim passes through multiple AI processing stages:
+## 2. Key Features
 
-1. **Claim Understanding:** Analyze the submitted text using a transformer-based NLP model.
-2. **AI Classification:** Generate an initial credibility-related classification.
-3. **Evidence Retrieval:** Retrieve relevant external information for contextual analysis.
-4. **Semantic Analysis:** Compare the submitted claim with retrieved information using sentence embeddings.
-5. **LLM Reasoning:** Use Mistral to analyze the selected evidence and generate a contextual explanation.
-6. **Verdict Generation:** Combine classification and evidence-analysis outputs through custom decision logic.
-7. **Explainability:** Use SHAP to identify influential input features.
-8. **History Management:** Store and retrieve verification results using MongoDB.
+| Feature | Description |
+|---|---|
+| AI Classification | Transformer-based claim classification using RoBERTa. |
+| Evidence Retrieval | Retrieves relevant external information. |
+| Semantic Similarity | Measures contextual similarity between claims and evidence. |
+| LLM Integration | Mistral-powered evidence analysis through Ollama. |
+| Verdict Generation | Combines model predictions and evidence analysis. |
+| SHAP Explainability | Identifies influential features behind classifier predictions. |
+| History Management | Stores previous verification results in MongoDB. |
+| Full-Stack Application | React frontend integrated with FastAPI backend. |
 
-### The Core Philosophy
+## 3. System Architecture
 
-> An AI prediction should not be a black box. Users should be able to examine the evidence, understand the reasoning, and investigate the factors influencing the result.
-
-**TruthLens is designed around three principles:**
-
-| Principle                   | Objective                                                 |
-| --------------------------- | --------------------------------------------------------- |
-| Credibility Analysis        | Evaluate the characteristics of submitted information.    |
-| Evidence-Oriented Reasoning | Introduce external context into the verification process. |
-| Explainability              | Make model predictions more interpretable.                |
-
-# ⚠️ 02. The Problem
-
-The internet has transformed how information is created, distributed, and consumed. However, misleading claims, manipulated narratives, and unverified information can spread rapidly across digital platforms.
-
-Traditional automated classification approaches have an important limitation: they can produce predictions without communicating the evidence or model behavior behind those predictions.
-
-TruthLens explores a more transparent approach.
-
-### Conventional Classification vs. TruthLens
-
-| Conventional Classification | TruthLens Approach                      |
-| --------------------------- | --------------------------------------- |
-| Text-based prediction       | Transformer-based claim analysis        |
-| Isolated model output       | Classification with contextual evidence |
-| Limited explanation         | Evidence-based reasoning                |
-| Black-box prediction        | SHAP-based feature interpretation       |
-| Single-stage processing     | Multi-stage verification pipeline       |
-| Limited historical context  | Persistent verification history         |
-
-The objective is not to replace professional fact-checkers or authoritative sources. It is to provide an additional AI-assisted analysis layer that helps users investigate online claims.
-
-# 🚀 03. Key Features
-
-### 1. Transformer-Based Claim Classification
-
-Uses RoBERTa to analyze linguistic and contextual characteristics of submitted claims and generate an initial classification.
-
-### 2. Evidence Retrieval
-
-Retrieves relevant external information to provide additional context for evaluating submitted claims.
-
-### 3. Semantic Similarity Analysis
-
-Uses sentence embeddings to compare claims with retrieved evidence and identify semantically relevant information.
-
-### 4. LLM-Powered Evidence Reasoning
-
-Integrates Mistral through Ollama to analyze selected evidence and generate contextual reasoning.
-
-### 5. Verdict Fusion
-
-Combines classification and evidence-analysis outputs through custom decision logic to generate a final assessment.
-
-### 6. SHAP Explainability
-
-Uses SHAP-based feature attribution to investigate which input features influence model predictions.
-
-### 7. Verification History
-
-Uses MongoDB to persist verification results and support retrieval of previously processed claims.
-
-### 8. Full-Stack AI Application
-
-Combines a React frontend, FastAPI backend, NLP models, LLM integration, and database persistence into one application.
-
----
-
-# 🏗️ 04. System Architecture
-
-TruthLens follows a modular AI application architecture in which frontend interaction, API orchestration, machine learning inference, evidence analysis, explainability, and persistence are handled through separate components.
-
-### Architecture Overview
+TruthLens follows a modular architecture that separates frontend interaction, backend orchestration, AI inference, evidence analysis, explainability, and data persistence.
 
 ```mermaid
-flowchart TB
-    USER["User"]
-    UI["React Frontend"]
-    API["FastAPI Backend"]
-    PRE["Claim Preprocessing"]
+flowchart TD
+    U[User] --> UI[React Frontend]
+    UI --> API[FastAPI Backend]
+    API --> P[Claim Preprocessing]
 
-    MODEL["RoBERTa Classifier"]
-    RET["External Evidence Retrieval"]
-    EMB["Sentence Embeddings"]
-    SIM["Semantic Similarity"]
-    LLM["Mistral via Ollama"]
+    P --> R[RoBERTa Classifier]
+    P --> E[Evidence Retrieval]
 
-    FUSION["Verdict Fusion"]
-    SHAP["SHAP Explainability"]
-    DB[("MongoDB")]
+    E --> S[Sentence Embeddings]
+    S --> SIM[Semantic Similarity]
+    SIM --> L[Mistral via Ollama]
 
-    RESULT["Verification Result"]
+    R --> F[Verdict Fusion]
+    L --> F
 
-    USER --> UI
-    UI --> API
-    API --> PRE
+    R --> X[SHAP Explainability]
 
-    PRE --> MODEL
-    PRE --> RET
+    F --> O[Verification Result]
+    X --> O
 
-    RET --> EMB
-    EMB --> SIM
-    SIM --> LLM
-
-    MODEL --> FUSION
-    LLM --> FUSION
-
-    MODEL --> SHAP
-
-    FUSION --> RESULT
-    SHAP --> RESULT
-
-    RESULT --> API
-    API --> DB
+    O --> API
+    API --> DB[(MongoDB)]
     API --> UI
-    DB --> UI
 ```
 
 ### Architecture Components
 
-| Component           | Responsibility                             |
-| ------------------- | ------------------------------------------ |
-| React               | User interface and visualization           |
-| FastAPI             | API endpoints and backend orchestration    |
-| Preprocessing       | Input normalization and preparation        |
-| RoBERTa             | Transformer-based claim classification     |
-| Evidence Retrieval  | Retrieval of relevant external information |
-| Sentence Embeddings | Semantic representation of text            |
-| Semantic Similarity | Claim-to-evidence comparison               |
-| Mistral             | Evidence-oriented contextual reasoning     |
-| Verdict Fusion      | Combination of analysis outputs            |
-| SHAP                | Model feature attribution                  |
-| MongoDB             | Verification history and persistence       |
+| Component | Responsibility |
+|---|---|
+| React | User interface |
+| FastAPI | Backend API and orchestration |
+| Python | AI processing |
+| RoBERTa | Claim classification |
+| Evidence Retrieval | External information retrieval |
+| Sentence Embeddings | Semantic representation |
+| Mistral | Contextual evidence reasoning |
+| Ollama | Local LLM execution |
+| Verdict Fusion | Combines analysis outputs |
+| SHAP | Model explainability |
+| MongoDB | Result persistence |
 
-**Architectural objective:** Separate individual AI capabilities into modular stages so that components can be independently evaluated, improved, and extended.
+## 4. AI Verification Pipeline
 
----
+The verification workflow consists of the following processing stages.
 
-# 🧠 05. AI Verification Pipeline
+| Stage | Processing | Technology |
+|---|---|---|
+| 01 | Claim preprocessing | Python |
+| 02 | Claim classification | RoBERTa |
+| 03 | Evidence retrieval | External information sources |
+| 04 | Semantic representation | Sentence Embeddings |
+| 05 | Claim-evidence comparison | Semantic Similarity |
+| 06 | Evidence reasoning | Mistral + Ollama |
+| 07 | Final assessment | Custom Decision Logic |
+| 08 | Feature attribution | SHAP |
+| 09 | Result persistence | MongoDB |
 
-TruthLens combines multiple AI techniques to explore content credibility from different perspectives.
+### Classification
 
-### Pipeline at a Glance
+RoBERTa analyzes the submitted claim using contextual language representations and generates an initial prediction with associated confidence information.
 
-| Stage | Processing                  | Technology            |
-| ----- | --------------------------- | --------------------- |
-| 01    | Claim preprocessing         | Python                |
-| 02    | Initial classification      | RoBERTa               |
-| 03    | External evidence retrieval | Information retrieval |
-| 04    | Semantic representation     | Sentence Embeddings   |
-| 05    | Claim-evidence comparison   | Semantic Similarity   |
-| 06    | Contextual reasoning        | Mistral + Ollama      |
-| 07    | Final assessment            | Custom Verdict Fusion |
-| 08    | Model interpretation        | SHAP                  |
-| 09    | Result persistence          | MongoDB               |
+### Evidence Retrieval and Semantic Analysis
 
-### Stage 01 — Claim Preprocessing
+Relevant external information is retrieved and transformed into semantic representations.
 
-The submitted text is prepared for downstream AI processing.
+Sentence embeddings help identify relevant contextual relationships between the submitted claim and retrieved evidence.
 
-This stage establishes a consistent input representation for classification and evidence analysis.
+### LLM-Based Reasoning
 
-### Stage 02 — Transformer-Based Classification
+Mistral, running locally through Ollama, processes selected evidence to generate a contextual reasoning output.
 
-RoBERTa analyzes the submitted claim using contextual language representations.
+### Verdict Fusion
 
-The classifier generates an initial prediction and associated confidence information.
+The initial classification and evidence-analysis outputs are combined through custom decision logic to produce the final assessment.
 
-### Stage 03 — Evidence Retrieval
+### Explainability
 
-Relevant external information is retrieved to provide additional context for the submitted claim.
+SHAP investigates feature contributions associated with the classifier's prediction, helping users understand which input features influenced the model output.
 
-The retrieved material becomes the input for subsequent semantic analysis.
+## 5. Explainable AI
 
-### Stage 04 — Semantic Similarity Analysis
+A major objective of TruthLens is to make AI-assisted credibility analysis more interpretable.
 
-Sentence embeddings transform claims and retrieved evidence into vector representations.
+SHAP (SHapley Additive exPlanations) is based on Shapley values from cooperative game theory. It estimates the contribution of individual features to a model's prediction relative to a reference output.
 
-Semantic similarity helps identify relevant relationships between the original claim and retrieved information.
+In TruthLens, SHAP-based analysis helps investigate:
 
-This provides a contextual comparison beyond simple keyword matching.
+- Influential words and tokens.
+- Feature contributions to predictions.
+- Model classification behavior.
+- Factors influencing the classifier's output.
 
-### Stage 05 — LLM-Based Evidence Reasoning
+**Note:** SHAP explains model behavior; it does not independently establish the factual truth of a claim.
 
-Mistral, executed locally through Ollama, analyzes the selected evidence and generates a contextual reasoning output.
+## 6. Application Screenshots
 
-The objective is to make the evidence-analysis stage more understandable through natural-language explanations.
+The following screenshots illustrate the primary application modules.
 
-### Stage 06 — Verdict Fusion
+### Homepage
 
-The system combines the initial classifier output and evidence-analysis output using custom decision logic.
+![TruthLens Homepage](assets/screenshots/home.png)
 
-The resulting assessment is presented through the application interface.
+### Claim Submission
 
-### Stage 07 — Explainability
+![Claim Input](assets/screenshots/claim-input.png)
 
-SHAP is used to examine feature contributions associated with the model's prediction.
+### AI Classification and Final Verdict
 
-This provides additional insight into how the classifier responds to the submitted text.
+![Final Verdict](assets/screenshots/verdict.png)
 
-### Stage 08 — Result Persistence
+### Retrieved Evidence
 
-MongoDB stores processed verification results, enabling users to revisit previously analyzed claims.
+![Evidence Analysis](assets/screenshots/evidence.png)
 
----
+### SHAP Explainability
 
-# 🔍 06. Explainable AI — Understanding Model Decisions
+![SHAP Explainability](assets/screenshots/explainability.png)
 
-One of the central research motivations behind TruthLens is improving the interpretability of AI-assisted content credibility analysis.
+### Verification History
 
-A classification result alone does not necessarily explain why a model produced a particular prediction.
+![Verification History](assets/screenshots/history.png)
 
-TruthLens incorporates SHAP to investigate the contribution of individual input features to model predictions.
+## 7. Technology Stack
 
-### SHAP-Based Feature Attribution
-
-SHAP (SHapley Additive exPlanations) is an explainability framework based on Shapley values from cooperative game theory.
-
-It estimates how individual features contribute to a model's output relative to a reference prediction.
-
-In a text-classification setting, feature attribution can help identify influential words or tokens.
-
-### What Users Can Examine
-
-- Initial model prediction.
-- Classification confidence information.
-- Influential words or tokens.
-- Feature contributions to the prediction.
-- Supporting and contradicting contextual evidence.
-- LLM-generated evidence analysis.
-
-**Important distinction:** SHAP explains aspects of the classifier's behavior. It does not independently establish whether a real-world claim is true or false.
-
----
-
-# 🖥️ 07. Application Walkthrough
-
-The following screenshots illustrate the main application modules.
-
-> Replace the image paths below with actual screenshots captured from the working application.
-
-### 01. Application Homepage
-
-
-
-The homepage introduces the TruthLens platform and provides an interface for submitting information for credibility analysis.
-
-### 02. Claim Submission
-
-
-
-Users submit textual claims for processing through the verification pipeline.
-
-### 03. AI Classification and Final Verdict
-
-
-
-Displays the classification output and the resulting assessment generated by the verification workflow.
-
-### 04. Evidence Analysis
-
-
-
-Presents relevant retrieved information used during contextual claim analysis.
-
-### 05. Explainability Dashboard
-
-
-
-Visualizes SHAP-based feature attribution to help users investigate influential input features.
-
-### 06. Verification History
-
-
-
-Provides access to previously stored verification results.
-
----
-
-# 🎬 08. Live Demonstration
-
-### Watch TruthLens in Action
-
-
-
-**Suggested demonstration flow:**
-
-1. Explore the TruthLens application.
-2. Submit an online claim.
-3. Examine the initial AI classification.
-4. Review retrieved contextual evidence.
-5. Inspect the final assessment.
-6. Explore SHAP-based explainability.
-7. Review previously stored verification results.
-
-### Deployment and Execution Details
-
-**Public Application:** YOUR_LIVE_DEMO_URL
-
-The currently available public demonstration showcases the deployed interface and previously processed verification results stored in MongoDB.
-
-The complete local development environment supports new claim processing through the RoBERTa classifier, evidence retrieval, SHAP explainability, and Mistral through Ollama.
-
-**Deployment transparency:** The public demonstration should not be interpreted as executing the complete local AI inference pipeline unless those components are separately deployed and enabled in the hosted environment.
-
----
-
-# 🛠️ 09. Technology Stack
-
-TruthLens combines frontend engineering, backend API development, NLP, LLM integration, explainability, and database technologies.
-
-### Frontend
-
-| Technology | Purpose               |
-| ---------- | --------------------- |
-| React      | Component-based UI    |
-| JavaScript | Application logic     |
-| HTML5      | Application structure |
-| CSS3       | Interface styling     |
-
-### Backend and API
-
-| Technology | Purpose                        |
-| ---------- | ------------------------------ |
-| Python     | Core AI development            |
-| FastAPI    | Backend API framework          |
-| REST APIs  | Frontend-backend communication |
-
-### Artificial Intelligence and NLP
-
-| Technology                | Purpose                          |
-| ------------------------- | -------------------------------- |
-| RoBERTa                   | Transformer-based classification |
-| Hugging Face Transformers | NLP model integration            |
-| Sentence Embeddings       | Semantic text representation     |
-| SHAP                      | Explainable AI                   |
-| Mistral                   | LLM-based reasoning              |
-| Ollama                    | Local LLM execution              |
-
-### Database and Persistence
-
-| Technology | Purpose                     |
-| ---------- | --------------------------- |
-| MongoDB    | Verification result storage |
-
----
-
-# 📚 10. Research Foundation
-
-### Research Title
-
-**TruthLens: An Explainable AI Framework for Online Content Credibility Analysis**
+| Category | Technologies |
+|---|---|
+| Frontend | React, JavaScript, HTML, CSS |
+| Backend | Python, FastAPI |
+| NLP | RoBERTa, Hugging Face Transformers |
+| Semantic Analysis | Sentence Embeddings |
+| Explainable AI | SHAP |
+| Large Language Model | Mistral |
+| Local LLM Runtime | Ollama |
+| Database | MongoDB |
+| Communication | REST APIs |
+
+## 8. Research Foundation
+
+**Research Title:** TruthLens: An Explainable AI Framework for Online Content Credibility Analysis
 
 **Authors:**
-
 - S.P. Valli
 - Giridharan S
 - Harshan P
 
-**Institution:**
-
-B. S. Abdur Rahman Crescent Institute of Science and Technology, Chennai, India.
-
-### Research Motivation
+**Institution:** B. S. Abdur Rahman Crescent Institute of Science and Technology, Chennai, India.
 
 The research explores the integration of transformer-based classification, external evidence retrieval, semantic similarity, LLM-based reasoning, and Explainable AI for online content credibility analysis.
 
-The central research objective is to explore how multiple AI techniques can be combined to make automated content analysis more transparent and evidence-oriented.
+### Research Focus
 
-### Research Contributions
-
-1. Integration of transformer-based NLP classification.
-2. Contextual evidence retrieval and semantic comparison.
-3. LLM-assisted evidence reasoning.
-4. Combination of classification and evidence-analysis outputs.
+1. Transformer-based claim classification.
+2. Contextual evidence retrieval.
+3. Semantic comparison of claims and evidence.
+4. LLM-assisted evidence reasoning.
 5. SHAP-based model interpretation.
-6. A full-stack application for interactive credibility analysis.
+6. Integrated full-stack credibility analysis.
 
-**Research Paper:** YOUR_PAPER_URL
-
----
-
-# ⚙️ 11. Installation and Local Setup
-
-Follow the steps below to prepare the local development environment.
+## 9. Installation and Local Setup
 
 ### Prerequisites
-
-Ensure the following software is installed:
 
 - Python 3.x
 - Node.js and npm
 - MongoDB
 - Ollama
-- Mistral model configured through Ollama
 - Git
 
-### Step 01 — Clone the Repository
+### Clone the Repository
 
 ```bash
 git clone https://github.com/Giridharan14byte/TRUTHLENS.git
@@ -458,9 +221,9 @@ git clone https://github.com/Giridharan14byte/TRUTHLENS.git
 cd TRUTHLENS
 ```
 
-### Step 02 — Configure the Backend
+### Backend Setup
 
-Navigate to the backend directory and install the dependencies using the repository's actual requirements file.
+Navigate to the backend directory and install the project dependencies:
 
 ```bash
 pip install -r requirements.txt
@@ -468,27 +231,25 @@ pip install -r requirements.txt
 
 Configure the required environment variables and MongoDB connection.
 
-### Step 03 — Configure the Local LLM
+### Local LLM Setup
 
-Install Ollama and download the Mistral model:
+Download the Mistral model through Ollama:
 
 ```bash
 ollama pull mistral
 ```
 
-Ensure the Ollama service is running before invoking the local LLM pipeline.
+Ensure Ollama is running before executing the local AI pipeline.
 
-### Step 04 — Start the Backend
+### Run the Backend
 
 Start the FastAPI application using the configured entry point.
-
-For example, if the application entry point is `main.py`:
 
 ```bash
 uvicorn main:app --reload
 ```
 
-### Step 05 — Start the Frontend
+### Frontend Setup
 
 Navigate to the frontend directory:
 
@@ -497,118 +258,56 @@ npm install
 npm run dev
 ```
 
-### Step 06 — Access the Application
+Open the local application URL provided by the development server.
 
-Open the local frontend URL displayed by the development server.
+*Note: Confirm the actual project directories, dependency files, application entry point, and npm scripts before using these commands. The commands above assume a conventional project configuration.*
 
-**Note:** The commands above are illustrative. Confirm the actual repository directory names, requirements file, FastAPI entry point, npm scripts, and environment variable names before publishing these instructions as verified setup documentation.
+## 10. Limitations
 
----
-
-# 📂 12. Project Structure
-
-The following is a conceptual organization of the major application components. Update it to match the actual repository structure.
-
-```text
-TRUTHLENS/
-│
-├── frontend/
-│   ├── src/
-│   ├── public/
-│   └── package.json
-│
-├── backend/
-│   ├── main.py
-│   ├── models/
-│   ├── services/
-│   ├── routes/
-│   ├── explainability/
-│   └── requirements.txt
-│
-├── assets/
-│   ├── screenshots/
-│   └── video-thumbnail.png
-│
-├── research/
-│
-├── README.md
-└── .gitignore
-```
-
----
-
-# ⚖️ 13. Limitations and Considerations
-
-TruthLens is an AI-assisted credibility analysis platform and should not be considered an authoritative fact-checking authority.
-
-Some important considerations:
-
-- Transformer classification can produce incorrect predictions.
-- Retrieved information may be incomplete, outdated, or unreliable.
-- Semantic similarity does not establish factual agreement.
+- Transformer models can produce incorrect classifications.
+- Retrieved evidence may be incomplete or outdated.
+- Semantic similarity does not guarantee factual agreement.
 - LLM-generated explanations may contain inaccuracies.
-- SHAP feature attribution explains model behavior, not objective truth.
-- Final assessments depend on the quality of the underlying models, evidence sources, and decision logic.
+- SHAP explains classifier behavior, not objective truth.
+- Final assessments depend on model quality, evidence sources, and decision logic.
 
-Users should independently examine important claims and consult authoritative sources before making consequential decisions.
+TruthLens is intended as an AI-assisted analysis platform, not a replacement for authoritative fact-checking.
 
----
+## 11. Future Scope
 
-# 🔮 14. Future Roadmap
+- Multilingual claim verification.
+- Dynamic source credibility assessment.
+- Multimodal image, audio, and video verification.
+- Real-time misinformation monitoring.
+- Advanced retrieval using hybrid search and reranking.
+- Agent-based verification workflows.
+- Feedback-driven model improvement.
+- Model evaluation and performance monitoring.
 
-TruthLens provides a foundation for exploring more advanced AI-based content verification capabilities.
+## 12. Contributors
 
-### Planned Enhancements
-
-| Enhancement                | Description                                                              |
-| -------------------------- | ------------------------------------------------------------------------ |
-| Multilingual Verification  | Support for claims across multiple languages.                            |
-| Dynamic Source Credibility | Evaluate the reliability and provenance of evidence sources.             |
-| Multimodal Verification    | Analyze images, audio, and video alongside text.                         |
-| Real-Time Monitoring       | Explore continuous misinformation monitoring.                            |
-| Advanced RAG               | Improve evidence retrieval using hybrid search and reranking.            |
-| Agentic Verification       | Explore specialized AI agents for retrieval, analysis, and verification. |
-| Feedback-Driven Learning   | Investigate user feedback for continuous model improvement.              |
-| Evaluation Framework       | Introduce systematic model evaluation and monitoring.                    |
-
-*These are proposed future enhancements, not claims about currently implemented functionality.*
-
----
-
-# 👨‍💻 15. Contributors
-
-| Contributor  | Contribution                               |
-| ------------ | ------------------------------------------ |
-| S.P. Valli   | Research and project development           |
+| Contributor | Contribution |
+|---|---|
+| S.P. Valli | Research and project development |
 | Giridharan S | AI development and application engineering |
-| Harshan P    | Research and project development           |
+| Harshan P | Research and project development |
+
+## 13. Author
+
+**Giridharan S**
+
+AI Developer | Python | Generative AI | LLM Applications | Explainable AI
+
+GitHub: [Giridharan14byte](https://github.com/Giridharan14byte)
 
 ---
 
-# 👨‍🚀 16. Author
+<p align="center">
 
-### Giridharan S
+**TRUTHLENS**
 
-**AI Developer | Python | Generative AI | LLM Applications | Explainable AI**
+*Making AI-Based Content Verification More Transparent.*
 
-Interested in building intelligent applications that combine machine learning, LLMs, evidence retrieval, and practical software engineering.
+**Analyze. Investigate. Understand.**
 
-- **GitHub:** [https://github.com/Giridharan14byte](https://github.com/Giridharan14byte)
-
----
-
-\<p align="center">
-
-### TRUTHLENS
-
-**Making AI-Based Content Verification More Transparent.**
-
-*Analyze. Investigate. Understand.*
-
-\</p>
-
----
-
-\<p align="center">
-&#x20; ⭐ If you find this project interesting, consider starring the repository.
-\</p>
+</p>

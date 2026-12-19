@@ -143,9 +143,13 @@ In TruthLens, SHAP-based analysis helps investigate:
 
 The following screenshots illustrate the primary application modules.
 
-### Homepage
+### Login page
 
-![TruthLens Homepage](assets/screenshots/home.png)
+![TruthLens Login page](assets/screenshots/login.png)
+
+### Dashboard
+
+![TruthLens Dashboard](assets/screenshots/dashboard.png)
 
 ### Claim Submission
 
@@ -154,6 +158,10 @@ The following screenshots illustrate the primary application modules.
 ### AI Classification and Final Verdict
 
 ![Final Verdict](assets/screenshots/verdict.png)
+
+### Verdict Summary
+
+![Summary](assets/screenshots/summary.png)
 
 ### Retrieved Evidence
 
@@ -166,6 +174,10 @@ The following screenshots illustrate the primary application modules.
 ### Verification History
 
 ![Verification History](assets/screenshots/history.png)
+
+### Profile page
+
+![Profile](assets/screenshots/profile.png)
 
 ## 7. Technology Stack
 
